@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudentShift CA — Warehouse, Security & Part-Time Student Jobs in Canada</title>
+  <meta name="description" content="Find verified part-time student jobs in Canada including warehouse, security guard, retail, and campus-friendly shifts via official job APIs." />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Subtle scrollbar and smooth modal animations */
+    html { scroll-behavior: smooth; }
+    .modal-backdrop {
+      backdrop-filter: blur(4px);
+    }
+    .chip-active {
+      background-color: #2563eb !important;
+      color: #ffffff !important;
+      border-color: #2563eb !important;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- ============================
+       HEADER & NAVIGATION
+  ============================= -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Logo -->
+      <a href="#top" onclick="resetToJobs(event)" class="flex items-center gap-2.5 group shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm group-hover:bg-brand-700 transition">
+          <!-- Inline SVG Briefcase / Leaf Icon -->
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div class="flex flex-col leading-tight">
+          <span class="font-extrabold text-lg tracking-tight text-slate-900">StudentShift <span class="text-brand-600">CA</span></span>
+          <span class="text-[11px] font-medium text-slate-500 hidden sm:block">Verified Canadian Part-Time Jobs</span>
+        </div>
+      </a>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+        <a href="#jobs" onclick="resetToJobs(event)" class="hover:text-brand-600 transition">Jobs</a>
+        <a href="#guides" onclick="openInfoModal('guides')" class="hover:text-brand-600 transition">Student Guides</a>
+        <button type="button" onclick="openInfoModal('about')" class="hover:text-brand-600 transition">About</button>
+        <button type="button" onclick="openInfoModal('privacy')" class="hover:text-brand-600 transition">Privacy Policy</button>
+        <button type="button" onclick="openInfoModal('contact')" class="hover:text-brand-600 transition">Contact</button>
+      </nav>
+
+      <!-- API Status & Settings Button -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button
+          id="apiSettingsBtn"
+          type="button"
+          onclick="openApiModal()"
+          class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs sm:text-sm font-semibold text-slate-700 transition shadow-sm"
+          title="Configure Adzuna or Jooble API credentials"
+        >
+          <span id="modeDot" class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+          <span id="modeLabel">Demo Mode</span>
+          <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+
+        <!-- Mobile Menu Toggle -->
+        <button type="button" onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100" aria-label="Toggle Menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Dropdown -->
+    <div id="mobileMenu" class="hidden md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-2 text-sm font-medium text-slate-700">
+      <a href="#jobs" onclick="resetToJobs(event); toggleMobileMenu();" class="block py-2 hover:text-brand-600">Jobs</a>
+      <button type="button" onclick="openInfoModal('guides'); toggleMobileMenu();" class="block w-full text-left py-2 hover:text-brand-600">Student Guides</button>
+      <button type="button" onclick="openInfoModal('about'); toggleMobileMenu();" class="block w-full text-left py-2 hover:text-brand-600">About</button>
+      <button type="button" onclick="openInfoModal('privacy'); toggleMobileMenu();" class="block w-full text-left py-2 hover:text-brand-600">Privacy Policy</button>
+      <button type="button" onclick="openInfoModal('contact'); toggleMobileMenu();" class="block w-full text-left py-2 hover:text-brand-600">Contact</button>
+    </div>
+  </header>
+
+  <!-- ============================
+       MAIN HERO / INTRO STRIP
+  ============================= -->
+  <section id="top" class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9">
+      <div class="max-w-3xl">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 text-brand-700 text-xs font-semibold mb-3 border border-brand-100">
+          <span>API-Powered &bull; Zero Scraping</span>
+          <span class="text-brand-300">|</span>
+          <span>100% Free to Apply</span>
+        </div>
+        <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
+          Find Part-Time Student Jobs Across Canada
+        </h1>
+        <p class="mt-2.5 text-sm sm:text-base text-slate-600 leading-relaxed">
+          Browse warehouse shifts, security guard roles, retail, delivery, and campus-friendly jobs sourced via official publisher APIs (Adzuna &amp; Jooble). Every listing links directly to the original employer application page.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================
+       MAIN TWO-COLUMN LAYOUT
+  ============================= -->
+  <main id="jobs" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+      <!-- LEFT / MAIN COLUMN: Search, Filters & Job Listings Feed -->
+      <section class="lg:col-span-8 space-y-6" aria-label="Job Listings">
+
+        <!-- Search & Filter Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <form id="searchForm" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <!-- Keyword Input -->
+            <div class="sm:col-span-5 relative">
+              <label for="keywordInput" class="sr-only">Job keyword</label>
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+              </svg>
+              <input
+                id="keywordInput"
+                type="text"
+                value="warehouse"
+                placeholder="e.g. warehouse, security, retail..."
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none text-sm transition"
+              />
+            </div>
+
+            <!-- Location Dropdown -->
+            <div class="sm:col-span-4 relative">
+              <label for="locationSelect" class="sr-only">Location</label>
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <select
+                id="locationSelect"
+                class="w-full pl-10 pr-8 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none text-sm appearance-none transition"
+              >
+                <option value="All Canada">All Canada</option>
+                <option value="Toronto, ON" selected>Toronto, ON</option>
+                <option value="Brampton, ON">Brampton, ON</option>
+                <option value="Mississauga, ON">Mississauga, ON</option>
+                <option value="Vancouver, BC">Vancouver, BC</option>
+                <option value="Calgary, AB">Calgary, AB</option>
+              </select>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="sm:col-span-3">
+              <button
+                type="submit"
+                class="w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm transition shadow-sm flex items-center justify-center gap-2"
+              >
+                <span>Search Jobs</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- Category Quick-Filter Chips -->
+          <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider mr-1">Categories:</span>
+            <button type="button" data-category="warehouse" class="chip-btn chip-active px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">Warehouse</button>
+            <button type="button" data-category="security guard" class="chip-btn px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">Security Guard</button>
+            <button type="button" data-category="retail" class="chip-btn px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">Retail</button>
+            <button type="button" data-category="delivery" class="chip-btn px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">Delivery / Logistics</button>
+            <button type="button" data-category="campus" class="chip-btn px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">Campus Jobs</button>
+          </div>
+        </div>
+
+        <!-- Status / Results Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+          <p id="resultsMeta" class="text-sm text-slate-600 font-medium">Loading listings...</p>
+          <span id="apiNoticeBanner" class="text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+            Showing sample Demo listings &bull; Connect API in Settings
+          </span>
+        </div>
+
+        <!-- Job Cards Container -->
+        <div id="jobsList" class="space-y-4">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </section>
+
+      <!-- RIGHT / SIDEBAR COLUMN: AdSense Placeholder + Tips + Original Guides -->
+      <aside class="lg:col-span-4 space-y-6 lg:sticky lg:top-24" aria-label="Sidebar Resources and Advertisement">
+
+        <!-- 1. Google AdSense Display Ad Placeholder (Safely Spaced) -->
+        <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Advertisement</span>
+            <span class="text-[10px] text-slate-400">AdSense-Safe Zone</span>
+          </div>
+          <!-- Inner ad container with generous padding away from any buttons -->
+          <div class="bg-slate-50 rounded-xl border border-slate-200 min-h-[260px] flex flex-col items-center justify-center p-6 text-center">
+            <div class="w-10 h-10 rounded-full bg-slate-200/70 flex items-center justify-center mb-3 text-slate-400">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <p class="text-xs font-semibold text-slate-600">Google AdSense Display Unit</p>
+            <p class="text-[11px] text-slate-400 mt-1 max-w-[210px]">
+              300×250 / Responsive Ad Slot<br />
+              Replace with your <code class="bg-slate-200 px-1 rounded text-slate-600">&lt;ins class="adsbygoogle"&gt;</code> code after approval.
+            </p>
+          </div>
+        </div>
+
+        <!-- 2. Quick Student Job Tips (Canada) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <h2 class="text-sm font-bold text-slate-900">Quick Student Job Tips (Canada)</h2>
+          </div>
+          <ul class="space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
+            <li class="flex items-start gap-2.5">
+              <span class="text-emerald-600 font-bold mt-0.5">&#10003;</span>
+              <span><strong>Zero Fees Allowed:</strong> Never pay any agency or employer for a job offer, interview, or LMIA—it is illegal under Canadian labour law.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="text-emerald-600 font-bold mt-0.5">&#10003;</span>
+              <span><strong>Security Guard Licence:</strong> Roles in Ontario, BC, and Alberta require a valid provincial Security Guard licence before your first shift.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="text-emerald-600 font-bold mt-0.5">&#10003;</span>
+              <span><strong>Shift Availability:</strong> Highlight evening, night, and weekend availability on warehouse and retail applications to get callbacks faster.</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- 3. Featured Student Guides (Original Value-Add Content for AdSense Approval) -->
+        <div id="guides" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-slate-900">Featured Student Guides</h2>
+            <span class="text-[11px] font-medium text-brand-600">Original Content</span>
+          </div>
+          <div class="space-y-2.5">
+            <button type="button" onclick="openGuide('security')" class="w-full text-left p-3 rounded-xl border border-slate-100 bg-slate-50 hover:bg-brand-50 hover:border-brand-200 transition group">
+              <p class="text-xs font-bold text-slate-800 group-hover:text-brand-700">How to Get an Ontario Security Guard Licence</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">40-hour training, First Aid/CPR &amp; exam checklist</p>
+            </button>
+
+            <button type="button" onclick="openGuide('warehouse')" class="w-full text-left p-3 rounded-xl border border-slate-100 bg-slate-50 hover:bg-brand-50 hover:border-brand-200 transition group">
+              <p class="text-xs font-bold text-slate-800 group-hover:text-brand-700">Warehouse Shift Tips for New Students</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">CSA safety boots, shift premiums &amp; night-shift survival</p>
+            </button>
+
+            <button type="button" onclick="openGuide('workrules')" class="w-full text-left p-3 rounded-xl border border-slate-100 bg-slate-50 hover:bg-brand-50 hover:border-brand-200 transition group">
+              <p class="text-xs font-bold text-slate-800 group-hover:text-brand-700">Part-Time Work Rules in Canada</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">SIN requirements, minimum wage &amp; scheduling rights</p>
+            </button>
+          </div>
+        </div>
+
+      </aside>
+    </div>
+  </main>
+
+  <!-- ============================
+       FOOTER
+  ============================= -->
+  <footer class="bg-white border-t border-slate-200 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm text-slate-500">
+      <p>&copy; 2026 <strong class="text-slate-700">StudentShift CA</strong>. All rights reserved. Listings link directly to original employer pages.</p>
+      <div class="flex flex-wrap items-center justify-center gap-4 font-medium">
+        <button type="button" onclick="openInfoModal('privacy')" class="hover:text-brand-600 transition">Privacy Policy</button>
+        <button type="button" onclick="openInfoModal('terms')" class="hover:text-brand-600 transition">Terms</button>
+        <button type="button" onclick="openInfoModal('about')" class="hover:text-brand-600 transition">About Us</button>
+        <button type="button" onclick="openInfoModal('contact')" class="hover:text-brand-600 transition">Contact</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ============================
+       MODAL: API SETTINGS (Adzuna & Jooble)
+  ============================= -->
+  <div id="apiModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 modal-backdrop">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">API Integration Settings</h3>
+          <p class="text-xs text-slate-500">Switch between Demo Mode and Live API Mode (Adzuna Canada / Jooble)</p>
+        </div>
+        <button type="button" onclick="closeModal('apiModal')" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5 text-sm">
+        <!-- Mode Selector -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Data Source</label>
+          <select id="apiProviderSelect" onchange="toggleApiFields()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-600 outline-none text-sm font-medium">
+            <option value="demo">Demo Mode (Built-in Sample Canadian Jobs)</option>
+            <option value="adzuna">Live API: Adzuna Canada API</option>
+            <option value="jooble">Live API: Jooble API</option>
+          </select>
+        </div>
+
+        <!-- Adzuna Fields -->
+        <div id="adzunaFields" class="hidden space-y-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="text-xs font-semibold text-slate-700">Adzuna Canada Credentials (<span class="text-brand-600">developer.adzuna.com</span>)</p>
+          <input id="adzunaAppId" type="text" placeholder="App ID (e.g. 12ab34cd)" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm outline-none focus:border-brand-600" />
+          <input id="adzunaAppKey" type="password" placeholder="App Key (e.g. 9f8e7d6c5b4a...)" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm outline-none focus:border-brand-600" />
+        </div>
+
+        <!-- Jooble Fields -->
+        <div id="joobleFields" class="hidden space-y-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="text-xs font-semibold text-slate-700">Jooble API Key (<span class="text-brand-600">jooble.org/api/about</span>)</p>
+          <input id="joobleApiKey" type="password" placeholder="Jooble API Key" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm outline-none focus:border-brand-600" />
+        </div>
+
+        <!-- Production Backend Proxy Note -->
+        <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-2">
+          <p class="font-bold flex items-center gap-1.5">
+            <span>&#9888;&#65039;</span> Important for Production &amp; AdSense Safety
+          </p>
+          <p class="leading-relaxed">
+            In production, <strong>never expose your API keys in client-side HTML/JS</strong>. Instead, route requests through a backend proxy (such as Node.js/Express <code class="bg-amber-100 px-1 rounded">server.js</code> or a serverless function). Also note that some APIs block direct browser CORS requests unless proxied.
+          </p>
+          <div class="relative mt-2">
+            <pre id="proxySnippet" class="bg-slate-900 text-slate-100 p-3 rounded-lg overflow-x-auto text-[11px] leading-relaxed">app.get('/api/jobs', async (req, res) => {
+  const { what = 'warehouse', where = 'Toronto' } = req.query;
+  const url = `https://api.adzuna.com/v1/api/jobs/ca/search/1?app_id=${process.env.ADZUNA_APP_ID}&app_key=${process.env.ADZUNA_APP_KEY}&what=${encodeURIComponent(what)}&where=${encodeURIComponent(where)}`;
+  const r = await fetch(url);
+  res.json(await r.json());
+});</pre>
+            <button type="button" onclick="copyProxySnippet()" class="mt-2 px-3 py-1.5 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 font-semibold transition">
+              Copy Backend Proxy Snippet
+            </button>
+            <span id="copyStatus" class="ml-2 text-emerald-700 font-semibold hidden">Copied!</span>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <button type="button" onclick="closeModal('apiModal')" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 transition">Cancel</button>
+          <button type="button" onclick="saveApiSettings()" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold transition shadow-sm">Save &amp; Reload Jobs</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================
+       MODAL: STUDENT GUIDES & TRUST PAGES
+  ============================= -->
+  <div id="infoModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 modal-backdrop">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
+        <h3 id="infoModalTitle" class="text-lg font-bold text-slate-900">Information</h3>
+        <button type="button" onclick="closeModal('infoModal')" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div id="infoModalBody" class="p-6 text-sm text-slate-600 leading-relaxed space-y-4">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================
+       TOAST / NOTIFICATION BOX (No alert())
+  ============================= -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-lg border border-slate-700"></div>
+
+  <!-- ============================
+       APPLICATION LOGIC
+  ============================= -->
+  <script>
+    // -----------------------------------------
+    // 1. REALISTIC DEMO CANADIAN STUDENT JOBS
+    // -----------------------------------------
+    const DEMO_JOBS = [
+      {
+        title: "Part-Time Warehouse Associate (Evening Shift)",
+        company: "MapleLine Fulfillment Inc.",
+        location: "Brampton, ON",
+        wage: "CAD $19.25 – $21.00 / hr",
+        posted: "Posted 1 day ago",
+        category: "warehouse",
+        source: "Adzuna API",
+        description: "Pick, pack, and scan parcel orders for evening departures. Flexible 20–24 hr/week schedule ideal for college students. CSA-approved safety boots required.",
+        applyUrl: "https://www.adzuna.ca/"
+      },
+      {
+        title: "Licensed Security Guard – Weekend Concierge",
+        company: "NorthShield Security Services",
+        location: "Toronto, ON",
+        wage: "CAD $18.50 – $20.00 / hr",
+        posted: "Posted 2 days ago",
+        category: "security guard",
+        source: "Jooble API",
+        description: "Monitor lobby access, sign in visitors, and complete digital shift reports for a downtown residential tower. Valid Ontario Security Guard licence required.",
+        applyUrl: "https://ca.jooble.org/"
+      },
+      {
+        title: "Night Receiver / Stocking Associate",
+        company: "FreshMarket Grocers",
+        location: "Mississauga, ON",
+        wage: "CAD $18.20 / hr",
+        posted: "Posted 3 days ago",
+        category: "retail",
+        source: "Adzuna API",
+        description: "Unload grocery pallets and replenish shelves during late-evening hours. Paid training provided plus 10% student discount on store purchases.",
+        applyUrl: "https://www.adzuna.ca/"
+      },
+      {
+        title: "Campus Library Student Assistant",
+        company: "Metro College Student Services",
+        location: "Toronto, ON",
+        wage: "CAD $17.60 / hr",
+        posted: "Posted 1 day ago",
+        category: "campus",
+        source: "Jooble API",
+        description: "Assist students with printing, reserve textbooks, and light desk reception between classes. Must be enrolled in a part-time or full-time program.",
+        applyUrl: "https://ca.jooble.org/"
+      },
+      {
+        title: "Parcel Sorter & Delivery Helper",
+        company: "Pacific Courier Express",
+        location: "Vancouver, BC",
+        wage: "CAD $20.00 – $22.50 / hr",
+        posted: "Posted 4 hours ago",
+        category: "delivery",
+        source: "Adzuna API",
+        description: "Sort lightweight parcels by postal route and assist drivers with loading vans. Early morning and weekend shifts available.",
+        applyUrl: "https://www.adzuna.ca/"
+      },
+      {
+        title: "Event Security Staff (Part-Time / Casual)",
+        company: "PrairieGuard Events",
+        location: "Calgary, AB",
+        wage: "CAD $19.00 / hr",
+        posted: "Posted 2 days ago",
+        category: "security guard",
+        source: "Jooble API",
+        description: "Crowd guidance, ticket verification, and venue safety for concerts and sports games. Choose shifts that fit your exam schedule.",
+        applyUrl: "https://ca.jooble.org/"
+      },
+      {
+        title: "Order Picker – Cold Storage Warehouse",
+        company: "TrueNorth Logistics",
+        location: "Mississauga, ON",
+        wage: "CAD $20.75 / hr",
+        posted: "Posted 5 days ago",
+        category: "warehouse",
+        source: "Adzuna API",
+        description: "Use RF scanners to assemble outgoing orders in a temperature-controlled warehouse. Thermal gear provided on site.",
+        applyUrl: "https://www.adzuna.ca/"
+      },
+      {
+        title: "Retail Sales Associate – Electronics",
+        company: "TechCorner Canada",
+        location: "Vancouver, BC",
+        wage: "CAD $18.00 / hr + bonus",
+        posted: "Posted 3 days ago",
+        category: "retail",
+        source: "Jooble API",
+        description: "Help customers compare laptops, cables, and accessories on weekends and weekday evenings. Great customer service experience.",
+        applyUrl: "https://ca.jooble.org/"
+      }
+    ];
+
+    // -----------------------------------------
+    // 2. ORIGINAL GUIDES & TRUST PAGE CONTENT
+    // -----------------------------------------
+    const INFO_PAGES = {
+      guides: {
+        title: "StudentShift CA — Original Student Guides",
+        html: `
+          <p>Original career resources designed to help students and newcomers in Canada land safe, legitimate part-time roles.</p>
+          <div class="space-y-3 pt-2">
+            <button type="button" onclick="openGuide('security')" class="w-full text-left p-4 rounded-xl border border-slate-200 hover:border-brand-300 hover:bg-brand-50 transition">
+              <p class="font-bold text-slate-900">1. How to Get an Ontario Security Guard Licence</p>
+              <p class="text-xs text-slate-500 mt-1">Step-by-step overview of mandatory training, CPR certification, and the provincial exam.</p>
+            </button>
+            <button type="button" onclick="openGuide('warehouse')" class="w-full text-left p-4 rounded-xl border border-slate-200 hover:border-brand-300 hover:bg-brand-50 transition">
+              <p class="font-bold text-slate-900">2. Warehouse Shift Tips for New Students</p>
+              <p class="text-xs text-slate-500 mt-1">Gear checklist, safety habits, and how to negotiate weekend or evening premiums.</p>
+            </button>
+            <button type="button" onclick="openGuide('workrules')" class="w-full text-left p-4 rounded-xl border border-slate-200 hover:border-brand-300 hover:bg-brand-50 transition">
+              <p class="font-bold text-slate-900">3. Part-Time Work Rules in Canada</p>
+              <p class="text-xs text-slate-500 mt-1">Key basics on SIN numbers, minimum wage laws, and avoiding recruitment scams.</p>
+            </button>
+          </div>
+        `
+      },
+      about: {
+        title: "About StudentShift CA",
+        html: `
+          <p><strong>StudentShift CA</strong> is an independent Canadian part-time job discovery platform focused on helping students and newcomers find flexible warehouse, security guard, retail, delivery, and campus jobs.</p>
+          <p>Instead of scraping websites without permission, StudentShift CA integrates with official publisher job APIs (such as <strong>Adzuna Canada</strong> and <strong>Jooble</strong>). Every job card provides a concise summary and routes applicants directly to the original employer application page.</p>
+          <p>Applying through StudentShift CA is always <strong>100% free</strong>.</p>
+        `
+      },
+      privacy: {
+        title: "Privacy Policy",
+        html: `
+          <p><em>Effective Date: January 1, 2026</em></p>
+          <p>StudentShift CA respects your privacy and aims to comply with applicable Canadian privacy standards (PIPEDA). We do not sell personal information or collect sensitive documents such as Social Insurance Numbers (SIN) or banking details.</p>
+          <p><strong>Third-Party Advertising &amp; Cookies:</strong> This site displays advertisements served by Google AdSense and third-party partners. These partners may use cookies to serve relevant ads based on your visits. You may opt out of personalized advertising through Google's Ad Settings.</p>
+          <p><strong>External Links:</strong> Job application buttons redirect you to external employer websites or API partners. Please review their individual privacy policies before submitting personal information.</p>
+        `
+      },
+      terms: {
+        title: "Terms of Use & Anti-Scam Disclaimer",
+        html: `
+          <p>By using StudentShift CA, you agree that job listings are provided for informational purposes only and sourced via third-party APIs.</p>
+          <p><strong>No-Fee Guarantee:</strong> Under Canadian law, recruiters and employers cannot charge candidates a fee for a job offer or LMIA. If you ever encounter a suspicious posting asking for money, gift cards, or upfront deposits, do not apply and report it to the original hosting platform immediately.</p>
+        `
+      },
+      contact: {
+        title: "Contact StudentShift CA",
+        html: `
+          <p>Have a question about a listing, want to suggest a student guide topic, or need to report a broken link?</p>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <p><strong>Email:</strong> support@studentshift-ca.example</p>
+            <p><strong>Hours:</strong> Monday – Friday, 9:00 AM – 5:00 PM EST</p>
+            <p><strong>Note:</strong> Please replace this placeholder email with your real domain email before applying for Google AdSense.</p>
+          </div>
+        `
+      }
+    };
+
+    const GUIDE_ARTICLES = {
+      security: {
+        title: "How to Get an Ontario Security Guard Licence",
+        html: `
+          <p>Working as a security guard is one of the most popular part-time jobs for students in Canada because many shifts take place during evenings, nights, and weekends.</p>
+          <h4 class="font-bold text-slate-900 pt-2">Step-by-Step Checklist (Ontario)</h4>
+          <ol class="list-decimal pl-5 space-y-2">
+            <li><strong>Complete the Mandatory 40-Hour Course:</strong> Enroll with a ministry-approved training provider (online or in person).</li>
+            <li><strong>Get Emergency First Aid &amp; CPR Level C:</strong> This certificate is required before you can apply for your licence.</li>
+            <li><strong>Pass the Provincial Test:</strong> Receive your Training Completion Number (TCN) and book the Ontario Security Guard exam.</li>
+            <li><strong>Apply Online via ServiceOntario:</strong> Submit your ID, guarantor form, and pay the government licensing fee.</li>
+          </ol>
+          <p class="pt-2 text-xs text-slate-500">Tip: Rules vary slightly in British Columbia and Alberta—always verify with your province's official licensing portal.</p>
+        `
+      },
+      warehouse: {
+        title: "Warehouse Shift Tips for New Students",
+        html: `
+          <p>Warehouse roles in hubs like Brampton, Mississauga, Calgary, and Vancouver often pay above minimum wage—especially for evening or night shifts.</p>
+          <ul class="list-disc pl-5 space-y-2">
+            <li><strong>Invest in Comfortable CSA Safety Boots:</strong> You will be walking and standing for 6–8 hours; cushioned insoles make a huge difference.</li>
+            <li><strong>Look for Shift Premiums:</strong> Many logistics centers add CAD $1.00–$2.50/hr extra for overnight or weekend shifts.</li>
+            <li><strong>Prioritize Safety:</strong> Always bend your knees when lifting and never skip orientation training for pallet jacks or RF scanners.</li>
+          </ul>
+        `
+      },
+      workrules: {
+        title: "Part-Time Work Rules in Canada",
+        html: `
+          <p>Before starting your first part-time job in Canada, keep these essentials in mind:</p>
+          <ul class="list-disc pl-5 space-y-2">
+            <li><strong>Social Insurance Number (SIN):</strong> Only provide your SIN <em>after</em> you receive and accept a written job offer—never on a public job application form.</li>
+            <li><strong>Minimum Wage &amp; Pay Stubs:</strong> Employers must pay at least the provincial minimum wage and provide a clear pay stub showing hours worked and deductions.</li>
+            <li><strong>Study Permits:</strong> International students should always confirm their current off-campus work hour eligibility directly on the official IRCC website.</li>
+          </ul>
+        `
+      }
+    };
+
+    // -----------------------------------------
+    // 3. STATE MANAGEMENT
+    // -----------------------------------------
+    let apiConfig = {
+      provider: 'demo', // 'demo' | 'adzuna' | 'jooble'
+      adzunaAppId: '',
+      adzunaAppKey: '',
+      joobleApiKey: ''
+    };
+
+    // -----------------------------------------
+    // 4. DOM HELPERS & TOAST
+    // -----------------------------------------
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+
+    function escapeHtml(str = '') {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function toggleMobileMenu() {
+      document.getElementById('mobileMenu').classList.toggle('hidden');
+    }
+
+    function resetToJobs(e) {
+      if (e) e.preventDefault();
+      document.getElementById('jobs').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // -----------------------------------------
+    // 5. JOB FETCHING & RENDERING
+    // -----------------------------------------
+    async function loadJobs() {
+      const keyword = (document.getElementById('keywordInput').value || '').trim().toLowerCase();
+      const location = document.getElementById('locationSelect').value;
+      const listEl = document.getElementById('jobsList');
+      const metaEl = document.getElementById('resultsMeta');
+
+      listEl.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500 text-sm">
+          Searching ${apiConfig.provider === 'demo' ? 'sample Canadian' : 'live API'} job listings...
+        </div>
+      `;
+
+      try {
+        let jobs = [];
+
+        if (apiConfig.provider === 'adzuna' && apiConfig.adzunaAppId && apiConfig.adzunaAppKey) {
+          const whereParam = location === 'All Canada' ? 'Canada' : location.split(',')[0];
+          const url = `https://api.adzuna.com/v1/api/jobs/ca/search/1?app_id=${encodeURIComponent(apiConfig.adzunaAppId)}&app_key=${encodeURIComponent(apiConfig.adzunaAppKey)}&results_per_page=15&what=${encodeURIComponent(keyword || 'part time')}&where=${encodeURIComponent(whereParam)}&content-type=application/json`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('Adzuna API returned an error or was blocked by CORS.');
+          const data = await res.json();
+          jobs = (data.results || []).map(item => ({
+            title: item.title,
+            company: item.company?.display_name || 'Hiring Employer',
+            location: item.location?.display_name || whereParam,
+            wage: item.salary_min ? `CAD $${Math.round(item.salary_min).toLocaleString()}+` : 'Wage not listed',
+            posted: item.created ? new Date(item.created).toLocaleDateString('en-CA') : 'Recently posted',
+            source: 'Adzuna API',
+            description: (item.description || '').slice(0, 220) + '...',
+            applyUrl: item.redirect_url || 'https://www.adzuna.ca/'
+          }));
+        } else if (apiConfig.provider === 'jooble' && apiConfig.joobleApiKey) {
+          const locParam = location === 'All Canada' ? 'Canada' : location;
+          const res = await fetch(`https://jooble.org/api/${encodeURIComponent(apiConfig.joobleApiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ keywords: keyword || 'student part time', location: locParam })
+          });
+          if (!res.ok) throw new Error('Jooble API returned an error or was blocked by CORS.');
+          const data = await res.json();
+          jobs = (data.jobs || []).map(item => ({
+            title: item.title,
+            company: item.company || 'Hiring Employer',
+            location: item.location || locParam,
+            wage: item.salary || 'Wage not listed',
+            posted: item.updated ? new Date(item.updated).toLocaleDateString('en-CA') : 'Recently posted',
+            source: 'Jooble API',
+            description: (item.snippet || '').replace(/<[^>]*>/g, '').slice(0, 220) + '...',
+            applyUrl: item.link || 'https://ca.jooble.org/'
+          }));
+        } else {
+          // Demo Mode filtering
+          jobs = DEMO_JOBS.filter(job => {
+            const matchesKeyword = !keyword ||
+              job.title.toLowerCase().includes(keyword) ||
+              job.category.toLowerCase().includes(keyword) ||
+              job.description.toLowerCase().includes(keyword);
+            const matchesLocation = location === 'All Canada' || job.location === location;
+            return matchesKeyword && matchesLocation;
+          });
+
+          // If strict location + keyword returned 0 in small demo set, fall back to keyword match across Canada
+          if (jobs.length === 0 && keyword) {
+            jobs = DEMO_JOBS.filter(job =>
+              job.title.toLowerCase().includes(keyword) ||
+              job.category.toLowerCase().includes(keyword) ||
+              job.description.toLowerCase().includes(keyword)
+            );
+          }
+        }
+
+        metaEl.textContent = `Showing ${jobs.length} ${jobs.length === 1 ? 'job' : 'jobs'} for "${keyword || 'all roles'}" in ${location}`;
+
+        if (jobs.length === 0) {
+          listEl.innerHTML = `
+            <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+              <p class="font-semibold text-slate-800">No matching jobs found</p>
+              <p class="text-sm text-slate-500 mt-1">Try another keyword like "warehouse", "security", or switch location to "All Canada".</p>
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = jobs.map(job => `
+          <article class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm hover:border-brand-300 transition">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
+              <h3 class="text-base sm:text-lg font-bold text-slate-900 leading-snug">
+                ${escapeHtml(job.title)}
+              </h3>
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
+                ${escapeHtml(job.source)}
+              </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm text-slate-600 mb-3">
+              <span class="font-semibold text-slate-800">${escapeHtml(job.company)}</span>
+              <span>${escapeHtml(job.location)}</span>
+              <span class="font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">${escapeHtml(job.wage)}</span>
+              <span class="text-slate-400 text-xs">${escapeHtml(job.posted)}</span>
+            </div>
+
+            <p class="text-sm text-slate-600 leading-relaxed mb-5">
+              ${escapeHtml(job.description)}
+            </p>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
+              <a
+                href="${encodeURI(job.applyUrl)}"
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition shadow-sm"
+              >
+                <span>Apply on Original Site</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+              <span class="text-[11px] text-slate-400">Opens safely in a new tab</span>
+            </div>
+          </article>
+        `).join('');
+      } catch (err) {
+        metaEl.textContent = 'Live API request could not complete';
+        listEl.innerHTML = `
+          <div class="bg-red-50 rounded-2xl border border-red-200 p-6 text-sm text-red-800 space-y-2">
+            <p class="font-bold">Could not load live jobs directly from browser</p>
+            <p>${escapeHtml(err.message)}</p>
+            <p class="text-xs text-red-700">Tip: Most job APIs require a backend proxy (like <code class="bg-red-100 px-1 rounded">server.js</code>) to bypass CORS and keep your API keys secure. You can switch back to Demo Mode inside API Settings.</p>
+          </div>
+        `;
+      }
+    }
+
+    // -----------------------------------------
+    // 6. MODALS & API SETTINGS
+    // -----------------------------------------
+    function openApiModal() {
+      document.getElementById('apiProviderSelect').value = apiConfig.provider;
+      document.getElementById('adzunaAppId').value = apiConfig.adzunaAppId;
+      document.getElementById('adzunaAppKey').value = apiConfig.adzunaAppKey;
+      document.getElementById('joobleApiKey').value = apiConfig.joobleApiKey;
+      toggleApiFields();
+      document.getElementById('apiModal').classList.remove('hidden');
+    }
+
+    function toggleApiFields() {
+      const val = document.getElementById('apiProviderSelect').value;
+      document.getElementById('adzunaFields').classList.toggle('hidden', val !== 'adzuna');
+      document.getElementById('joobleFields').classList.toggle('hidden', val !== 'jooble');
+    }
+
+    function saveApiSettings() {
+      const provider = document.getElementById('apiProviderSelect').value;
+      apiConfig.provider = provider;
+      apiConfig.adzunaAppId = document.getElementById('adzunaAppId').value.trim();
+      apiConfig.adzunaAppKey = document.getElementById('adzunaAppKey').value.trim();
+      apiConfig.joobleApiKey = document.getElementById('joobleApiKey').value.trim();
+
+      const dot = document.getElementById('modeDot');
+      const label = document.getElementById('modeLabel');
+      const banner = document.getElementById('apiNoticeBanner');
+
+      if (provider === 'demo') {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500';
+        label.textContent = 'Demo Mode';
+        banner.textContent = 'Showing sample Demo listings • Connect API in Settings';
+        banner.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200';
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+        label.textContent = provider === 'adzuna' ? 'Adzuna Live' : 'Jooble Live';
+        banner.textContent = `Live API Mode (${provider.toUpperCase()})`;
+        banner.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200';
+      }
+
+      closeModal('apiModal');
+      showToast('API settings updated.');
+      loadJobs();
+    }
+
+    function copyProxySnippet() {
+      const text = document.getElementById('proxySnippet').textContent;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        const status = document.getElementById('copyStatus');
+        status.classList.remove('hidden');
+        setTimeout(() => status.classList.add('hidden'), 2000);
+      } catch (e) {
+        showToast('Could not copy automatically. Please select and copy manually.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function openInfoModal(pageKey) {
+      const page = INFO_PAGES[pageKey];
+      if (!page) return;
+      document.getElementById('infoModalTitle').textContent = page.title;
+      document.getElementById('infoModalBody').innerHTML = page.html;
+      document.getElementById('infoModal').classList.remove('hidden');
+    }
+
+    function openGuide(guideKey) {
+      const guide = GUIDE_ARTICLES[guideKey];
+      if (!guide) return;
+      document.getElementById('infoModalTitle').textContent = guide.title;
+      document.getElementById('infoModalBody').innerHTML = guide.html;
+      document.getElementById('infoModal').classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // -----------------------------------------
+    // 7. EVENT LISTENERS & INIT
+    // -----------------------------------------
+    document.getElementById('searchForm').addEventListener('submit', e => {
+      e.preventDefault();
+      loadJobs();
+    });
+
+    document.getElementById('locationSelect').addEventListener('change', () => {
+      loadJobs();
+    });
+
+    document.querySelectorAll('.chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.chip-btn').forEach(b => b.classList.remove('chip-active'));
+        btn.classList.add('chip-active');
+        document.getElementById('keywordInput').value = btn.getAttribute('data-category');
+        loadJobs();
+      });
+    });
+
+    // Close modals when clicking outside the dialog
+    ['apiModal', 'infoModal'].forEach(id => {
+      document.getElementById(id).addEventListener('click', e => {
+        if (e.target.id === id) closeModal(id);
+      });
+    });
+
+    // Initial load
+    window.addEventListener('DOMContentLoaded', () => {
+      loadJobs();
+    });
+  </script>
+</body>
+</html>
