@@ -8,12 +8,12 @@ export default {
       const where = url.searchParams.get('where') || 'Toronto, ON';
       const query = `${what} in ${where}, Canada`;
 
-      const apiUrl = new URL('https://jsearch.p.rapidapi.com/search');
-      apiUrl.searchParams.set('query', query);
-      apiUrl.searchParams.set('page', '1');
-      apiUrl.searchParams.set('num_pages', '1');
-      apiUrl.searchParams.set('country', 'ca');
-      apiUrl.searchParams.set('date_posted', 'week');
+     const apiUrl = new URL('https://jsearch.p.rapidapi.com/search-v2');
+     apiUrl.searchParams.set('query', query);
+     apiUrl.searchParams.set('num_pages', '1');
+    apiUrl.searchParams.set('country', 'ca');
+    apiUrl.searchParams.set('date_posted', 'week');
+
 
       try {
         const response = await fetch(apiUrl.toString(), {
