@@ -633,81 +633,42 @@
       document.getElementById('jobs').scrollIntoView({ behavior: 'smooth' });
     }
 
-    // -----------------------------------------
-    // 5. JOB FETCHING & RENDERING
+       // -----------------------------------------
+    // 5. JOB FETCHING & RENDERING (Live Cloudflare /api/jobs -> JSearch)
     // -----------------------------------------
     async function loadJobs() {
-      const keyword = (document.getElementById('keywordInput').value || '').trim().toLowerCase();
+      const keyword = (document.getElementById('keywordInput').value || '').trim() || 'warehouse';
       const location = document.getElementById('locationSelect').value;
       const listEl = document.getElementById('jobsList');
       const metaEl = document.getElementById('resultsMeta');
+      const dot = document.getElementById('modeDot');
+      const label = document.getElementById('modeLabel');
+      const banner = document.getElementById('apiNoticeBanner');
 
       listEl.innerHTML = `
         <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500 text-sm">
-          Searching ${apiConfig.provider === 'demo' ? 'sample Canadian' : 'live API'} job listings...
+          Searching live Canadian job listings...
         </div>
       `;
+      metaEl.textContent = 'Searching...';
 
       try {
-        let jobs = [];
+        const res = await fetch(
+          `/api/jobs?what=${encodeURIComponent(keyword)}&where=${encodeURIComponent(location)}`
+        );
+        if (!res.ok) throw new Error(`API returned status ${res.status}`);
+        const data = await res.json();
+        const jobs = data.results || [];
 
-        if (apiConfig.provider === 'adzuna' && apiConfig.adzunaAppId && apiConfig.adzunaAppKey) {
-          const whereParam = location === 'All Canada' ? 'Canada' : location.split(',')[0];
-          const url = `https://api.adzuna.com/v1/api/jobs/ca/search/1?app_id=${encodeURIComponent(apiConfig.adzunaAppId)}&app_key=${encodeURIComponent(apiConfig.adzunaAppKey)}&results_per_page=15&what=${encodeURIComponent(keyword || 'part time')}&where=${encodeURIComponent(whereParam)}&content-type=application/json`;
-          const res = await fetch(url);
-          if (!res.ok) throw new Error('Adzuna API returned an error or was blocked by CORS.');
-          const data = await res.json();
-          jobs = (data.results || []).map(item => ({
-            title: item.title,
-            company: item.company?.display_name || 'Hiring Employer',
-            location: item.location?.display_name || whereParam,
-            wage: item.salary_min ? `CAD $${Math.round(item.salary_min).toLocaleString()}+` : 'Wage not listed',
-            posted: item.created ? new Date(item.created).toLocaleDateString('en-CA') : 'Recently posted',
-            source: 'Adzuna API',
-            description: (item.description || '').slice(0, 220) + '...',
-            applyUrl: item.redirect_url || 'https://www.adzuna.ca/'
-          }));
-        } else if (apiConfig.provider === 'jooble' && apiConfig.joobleApiKey) {
-          const locParam = location === 'All Canada' ? 'Canada' : location;
-          const res = await fetch(`https://jooble.org/api/${encodeURIComponent(apiConfig.joobleApiKey)}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ keywords: keyword || 'student part time', location: locParam })
-          });
-          if (!res.ok) throw new Error('Jooble API returned an error or was blocked by CORS.');
-          const data = await res.json();
-          jobs = (data.jobs || []).map(item => ({
-            title: item.title,
-            company: item.company || 'Hiring Employer',
-            location: item.location || locParam,
-            wage: item.salary || 'Wage not listed',
-            posted: item.updated ? new Date(item.updated).toLocaleDateString('en-CA') : 'Recently posted',
-            source: 'Jooble API',
-            description: (item.snippet || '').replace(/<[^>]*>/g, '').slice(0, 220) + '...',
-            applyUrl: item.link || 'https://ca.jooble.org/'
-          }));
-        } else {
-          // Demo Mode filtering
-          jobs = DEMO_JOBS.filter(job => {
-            const matchesKeyword = !keyword ||
-              job.title.toLowerCase().includes(keyword) ||
-              job.category.toLowerCase().includes(keyword) ||
-              job.description.toLowerCase().includes(keyword);
-            const matchesLocation = location === 'All Canada' || job.location === location;
-            return matchesKeyword && matchesLocation;
-          });
-
-          // If strict location + keyword returned 0 in small demo set, fall back to keyword match across Canada
-          if (jobs.length === 0 && keyword) {
-            jobs = DEMO_JOBS.filter(job =>
-              job.title.toLowerCase().includes(keyword) ||
-              job.category.toLowerCase().includes(keyword) ||
-              job.description.toLowerCase().includes(keyword)
-            );
-          }
+        // Update header & notice banner to Live API status
+        if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+        if (label) label.textContent = 'Live API';
+        if (banner) {
+          banner.textContent = 'Live listings via JSearch API';
+          banner.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200';
         }
 
-        metaEl.textContent = `Showing ${jobs.length} ${jobs.length === 1 ? 'job' : 'jobs'} for "${keyword || 'all roles'}" in ${location}`;
+        metaEl.textContent = `Showing ${jobs.length} ${jobs.length === 1 ? 'job' : 'jobs'} for "${keyword}" in ${location}`;
 
         if (jobs.length === 0) {
           listEl.innerHTML = `
@@ -726,19 +687,18 @@
                 ${escapeHtml(job.title)}
               </h3>
               <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
-                ${escapeHtml(job.source)}
+                ${escapeHtml(job.source || 'Employer Site')}
               </span>
             </div>
 
             <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm text-slate-600 mb-3">
-              <span class="font-semibold text-slate-800">${escapeHtml(job.company)}</span>
-              <span>${escapeHtml(job.location)}</span>
-              <span class="font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">${escapeHtml(job.wage)}</span>
-              <span class="text-slate-400 text-xs">${escapeHtml(job.posted)}</span>
+              <span class="font-semibold text-slate-800">${escapeHtml(job.company || 'Hiring Employer')}</span>
+              <span>${escapeHtml(job.location || location)}</span>
+              ${job.salary ? `<span class="font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">${escapeHtml(job.salary)}</span>` : ''}
             </div>
 
             <p class="text-sm text-slate-600 leading-relaxed mb-5">
-              ${escapeHtml(job.description)}
+              ${escapeHtml(job.description || '')}
             </p>
 
             <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
@@ -759,13 +719,14 @@
         metaEl.textContent = 'Live API request could not complete';
         listEl.innerHTML = `
           <div class="bg-red-50 rounded-2xl border border-red-200 p-6 text-sm text-red-800 space-y-2">
-            <p class="font-bold">Could not load live jobs directly from browser</p>
+            <p class="font-bold">Could not load live jobs from /api/jobs</p>
             <p>${escapeHtml(err.message)}</p>
-            <p class="text-xs text-red-700">Tip: Most job APIs require a backend proxy (like <code class="bg-red-100 px-1 rounded">server.js</code>) to bypass CORS and keep your API keys secure. You can switch back to Demo Mode inside API Settings.</p>
+            <p class="text-xs text-red-700">Check that <code class="bg-red-100 px-1 rounded">functions/api/jobs.js</code> is deployed and <code class="bg-red-100 px-1 rounded">RAPIDAPI_KEY</code> is saved in Cloudflare.</p>
           </div>
         `;
       }
     }
+
 
     // -----------------------------------------
     // 6. MODALS & API SETTINGS
